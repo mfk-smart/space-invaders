@@ -12,6 +12,31 @@ let score = 0;
 let lives = 3;
 let gameRunning = true;
 
+// Difficulty settings
+const DIFFICULTY_SETTINGS = {
+  easy: {
+    enemySpeed: 1,
+    enemyBulletChance: 0.005,
+    lives: 5,
+    particleMultiplier: 1,
+  },
+  medium: {
+    enemySpeed: 1,
+    enemyBulletChance: 0.01,
+    lives: 3,
+    particleMultiplier: 2,
+  },
+  hard: {
+    enemySpeed: 1.5,
+    enemyBulletChance: 0.02,
+    lives: 3,
+    particleMultiplier: 4,
+  },
+};
+
+let currentDifficulty = "medium";
+let settings = DIFFICULTY_SETTINGS.medium;
+
 const player = {
   x: canvas.width / 2 - 20,
   y: canvas.height - 40,
@@ -37,7 +62,6 @@ const enemyOffsetTop = 40;
 const enemyOffsetLeft = 35;
 
 let enemyDirection = 1;
-let enemySpeed = 1;
 
 function createEnemies() {
   enemies = [];
@@ -143,13 +167,23 @@ function drawBullets() {
 }
 
 function createExplosion(x, y, color) {
-  for (let i = 0; i < 15; i++) {
+  const particleCount = settings.particleMultiplier * 15; // Scale particles by difficulty
+
+  for (let i = 0; i < particleCount; i++) {
+    // Much more powerful explosion effect for player
+    const maxSpeed =
+      settings.particleMultiplier === 4
+        ? 10
+        : settings.particleMultiplier === 2
+        ? 8
+        : 6;
+
     particles.push({
       x: x,
       y: y,
-      vx: (Math.random() - 0.5) * 6,
-      vy: (Math.random() - 0.5) * 6,
-      life: 30,
+      vx: (Math.random() - 0.5) * maxSpeed,
+      vy: (Math.random() - 0.5) * maxSpeed,
+      life: Math.floor(60 + (settings.particleMultiplier - 1) * 20),
       color: color,
     });
   }
@@ -158,8 +192,21 @@ function createExplosion(x, y, color) {
 function drawParticles() {
   particles.forEach((particle, index) => {
     ctx.fillStyle = particle.color;
-    ctx.globalAlpha = particle.life / 30;
-    ctx.fillRect(particle.x, particle.y, 4, 4);
+    ctx.globalAlpha = Math.min(
+      1,
+      particle.life /
+        (settings.particleMultiplier === 4
+          ? 80
+          : settings.particleMultiplier === 2
+          ? 70
+          : 30)
+    );
+    ctx.fillRect(
+      particle.x,
+      particle.y,
+      Math.max(2, settings.particleMultiplier * 4),
+      Math.max(2, settings.particleMultiplier * 4)
+    );
     ctx.globalAlpha = 1;
 
     particle.x += particle.vx;
@@ -252,6 +299,7 @@ function updateBullets() {
       lives--;
       livesEl.textContent = `Lives: ${lives}`;
 
+      // HUGE player explosion - 2x size multiplier
       createExplosion(
         player.x + player.width / 2,
         player.y - 10 + player.height / 2,
@@ -275,7 +323,7 @@ function updateEnemies() {
 
   enemies.forEach((enemy) => {
     if (enemy.alive) {
-      enemy.x += enemySpeed * enemyDirection;
+      enemy.x += settings.enemySpeed * enemyDirection;
 
       if (enemy.x <= 0 || enemy.x + enemy.width >= canvas.width) {
         hitEdge = true;
@@ -299,12 +347,8 @@ function updateEnemies() {
       }
     });
 
-    if (enemySpeed < 5) {
-      enemySpeed += 0.1;
-    }
-
     enemies.forEach((enemy) => {
-      if (enemy.alive && Math.random() < 0.01) {
+      if (enemy.alive && Math.random() < settings.enemyBulletChance) {
         soundEngine.playEnemyShoot();
         enemyBullets.push({
           x: enemy.x + enemy.width / 2,
@@ -316,7 +360,6 @@ function updateEnemies() {
 }
 
 function levelUp() {
-  enemySpeed = 1;
   bullets = [];
   enemyBullets = [];
   createEnemies();
@@ -330,7 +373,7 @@ function endGame() {
 
 function resetGame() {
   score = 0;
-  lives = 3;
+  lives = settings.lives;
   gameRunning = true;
 
   scoreEl.textContent = `Score: ${score}`;
@@ -343,7 +386,6 @@ function resetGame() {
   enemyBullets = [];
   particles = [];
 
-  enemySpeed = 1;
   createEnemies();
 
   gameOverEl.classList.remove("visible");
@@ -410,3 +452,33 @@ document.addEventListener("keydown", (e) => {
 // Initialize and start the game
 createEnemies();
 update();
+
+// Difficulty selector event listeners
+document.querySelectorAll(".difficulty-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    // Remove active class from all buttons
+    document.querySelectorAll(".difficulty-btn").forEach((b) => {
+      b.classList.remove("active");
+    });
+
+    // Add active class to clicked button
+    btn.classList.add("active");
+
+    // Set difficulty and update settings
+    currentDifficulty = btn.dataset.level;
+    settings = DIFFICULTY_SETTINGS[currentDifficulty];
+
+    // Update lives display based on difficulty
+    livesEl.textContent = `Lives: ${settings.lives}`;
+
+    // Show selected difficulty
+    const diffText =
+      currentDifficulty.charAt(0).toUpperCase() + currentDifficulty.slice(1);
+    document.getElementById(
+      "currentDifficulty"
+    ).textContent = `Current Difficulty: ${diffText}`;
+
+    // Reset game with new difficulty
+    resetGame();
+  });
+});

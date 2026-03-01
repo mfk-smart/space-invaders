@@ -24,6 +24,47 @@ h1 {
   text-shadow: 0 0 10px #0f0;
 }
 
+.difficulty-selector h3 {
+  color: #0f0;
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+
+.difficulty-btn {
+  margin: 0 5px;
+  padding: 10px 20px;
+  font-size: 16px;
+  background-color: #333;
+  color: #fff;
+  border: 2px solid #0f0;
+  cursor: pointer;
+  font-family: "Courier New", monospace;
+}
+
+.difficulty-btn:hover {
+  background-color: #555;
+}
+
+.difficulty-btn.active {
+  background-color: #0f0;
+  color: #000;
+}
+
+.current-difficulty {
+  margin-top: 10px;
+  color: #8f8;
+  font-size: 14px;
+}
+
+.difficulty-indicator {
+  color: #0f0;
+  font-size: 14px;
+}
+
+.difficulty-indicator span {
+  text-shadow: 0 0 5px #0f0;
+}
+
 .score-board {
   display: flex;
   justify-content: space-between;
@@ -70,4 +111,51 @@ canvas {
 
 .restart-btn:hover {
   background-color: #0a0;
+}
+
+/* Difficulty Selector */
+.difficulty-selector {
+  margin-bottom: 15px;
+}
+
+.difficulty-selector h3 {
+  color: #0f0;
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+
+.difficulty-btn {
+  margin: 0 5px;
+  padding: 10px 20px;
+  font-size: 16px;
+  background-color: #333;
+  color: #fff;
+  border: 2px solid #0f0;
+  cursor: pointer;
+  font-family: "Courier New", monospace;
+}
+
+.difficulty-btn:hover {
+  background-color: #555;
+}
+
+.difficulty-btn.active {
+  background-color: #0f0;
+  color: #000;
+}
+
+.current-difficulty {
+  margin-top: 10px;
+  color: #8f8;
+  font-size: 14px;
+}
+
+/* Add difficulty indicators to score board */
+.difficulty-indicator {
+  color: #0f0;
+  font-size: 14px;
+}
+
+.difficulty-indicator span {
+  text-shadow: 0 0 5px #0f0;
 }

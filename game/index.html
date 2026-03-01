@@ -3,16 +3,30 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title></title>Space Invaders</title>
+    <title>Space Invaders</title>
     <link rel="stylesheet" href="css/styles.css" />
   </head>
   <body>
     <div class="game-container">
       <h1>SPACE INVADERS</h1>
+
+      <!-- Difficulty Selector -->
+      <div class="difficulty-selector">
+        <h3>Select Difficulty:</h3>
+        <button class="difficulty-btn" data-level="easy">Easy</button>
+        <button class="difficulty-btn active" data-level="medium">
+          Medium
+        </button>
+        <button class="difficulty-btn" data-level="hard">Hard</button>
+      </div>
+
+      <div id="currentDifficulty" class="current-difficulty"></div>
+
       <div class="score-board">
         <span id="score">Score: 0</span>
         <span id="lives">Lives: 3</span>
       </div>
+
       <canvas id="gameCanvas" width="600" height="500"></canvas>
       <div id="gameOver" class="game-over">GAME OVER</div>
       <button id="restartBtn" class="restart-btn" style="display: none">

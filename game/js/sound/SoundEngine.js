@@ -4,14 +4,47 @@ class SoundEngine {
     this.masterGain = null;
     this.enabled = true;
 
+    // Reverb effect nodes - shared across all sounds for retro space feel
+    this.reverbDelay = null;
+    this.reverbFilter = null;
+    this.reverbGain = null;
+
     // Initialize audio context on first user interaction
     const initAudio = () => {
       if (!this.audioContext) {
         this.audioContext = new (window.AudioContext ||
           window.webkitAudioContext)();
+
+        // Master gain for direct sound path (30% volume)
         this.masterGain = this.audioContext.createGain();
-        this.masterGain.gain.value = 0.3; // Master volume at 30%
+        this.masterGain.gain.value = 0.3;
         this.masterGain.connect(this.audioContext.destination);
+
+        // Reverb/delay effect chain for retro atmosphere
+        this.reverbDelay = this.audioContext.createDelay();
+        this.reverbDelay.delayTime.value = 0.25; // Retro delay time
+
+        this.reverbFilter = this.audioContext.createBiquadFilter();
+        this.reverbFilter.type = "lowpass";
+        this.reverbFilter.frequency.value = 800;
+        this.reverbFilter.Q.value = 1.0;
+
+        this.reverbGain = this.audioContext.createGain();
+        this.reverbGain.gain.value = 0.3; // Reverb amount at 30%
+
+        this.reverbFilter.connect(this.reverbGain);
+        this.reverbDelay.connect(this.reverbFilter);
+
+        // Connect delayed signal to reverb gain, then reverb gain to master
+        this.reverbGain.connect(this.masterGain);
+
+        // Also connect master directly to delay input
+        this.masterGain.connect(this.reverbDelay);
+      }
+
+      // Connect reverb gain back to master after it exists
+      if (this.reverbGain && this.masterGain) {
+        this.reverbGain.connect(this.masterGain);
       }
     };
 
@@ -22,7 +55,7 @@ class SoundEngine {
   }
 
   /**
-   * Player shooting sound - classic high-pitched pew pew
+   * Player shooting sound - classic high-pitched pew pew with retro reverb
    */
   playPlayerShoot() {
     if (!this.enabled || !this.audioContext) return;
@@ -43,15 +76,17 @@ class SoundEngine {
     gain.gain.setValueAtTime(0.5, now);
     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
 
+    // Connect to both direct and reverb paths
     oscillator.connect(gain);
     gain.connect(this.masterGain);
+    gain.connect(this.reverbDelay);
 
     oscillator.start(now);
     oscillator.stop(now + 0.1);
   }
 
   /**
-   * Enemy shooting sound - deeper, more menacing tone
+   * Enemy shooting sound - deeper, more menacing tone with reverb tail
    */
   playEnemyShoot() {
     if (!this.enabled || !this.audioContext) return;
@@ -74,13 +109,14 @@ class SoundEngine {
 
     oscillator.connect(gain);
     gain.connect(this.masterGain);
+    gain.connect(this.reverbDelay);
 
     oscillator.start(now);
     oscillator.stop(now + 0.15);
   }
 
   /**
-   * Enemy explosion - crunchy, descending sound
+   * Enemy explosion - crunchy, descending sound with spacey reverb
    */
   playEnemyExplosion() {
     if (!this.enabled || !this.audioContext) return;
@@ -115,15 +151,17 @@ class SoundEngine {
     gain.gain.setValueAtTime(0.7, now);
     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
 
+    // Connect to both direct and reverb paths
     noise.connect(filter);
     filter.connect(gain);
     gain.connect(this.masterGain);
+    gain.connect(this.reverbDelay);
 
     noise.start(now);
   }
 
   /**
-   * Player explosion - more dramatic and sustained than enemy explosions
+   * Player explosion - more dramatic and sustained with ambient reverb
    */
   playPlayerExplosion() {
     if (!this.enabled || !this.audioContext) return;
@@ -163,10 +201,12 @@ class SoundEngine {
 
     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
 
+    // Connect to both direct and reverb paths
     noise.connect(filter1);
     filter1.connect(filter2);
     filter2.connect(gain);
     gain.connect(this.masterGain);
+    gain.connect(this.reverbDelay);
 
     noise.start(now);
   }
@@ -184,6 +224,20 @@ class SoundEngine {
   setVolume(volume) {
     if (this.masterGain) {
       this.masterGain.gain.value = Math.max(0, Math.min(1, volume));
+    }
+  }
+
+  /**
+   * Toggle reverb effect on/off (great for dynamic mixing)
+   */
+  toggleReverb(enabled) {
+    if (!this.reverbGain || !this.audioContext) return;
+
+    const now = this.audioContext.currentTime;
+    if (enabled) {
+      this.reverbGain.gain.setValueAtTime(0.3, now);
+    } else {
+      this.reverbGain.gain.setValueAtTime(0, now);
     }
   }
 
@@ -206,6 +260,10 @@ class SoundEngine {
    */
   destroy() {
     if (this.audioContext) {
+      this.masterGain.disconnect();
+      if (this.reverbDelay) this.reverbDelay.disconnect();
+      if (this.reverbFilter) this.reverbFilter.disconnect();
+      if (this.reverbGain) this.reverbGain.disconnect();
       this.audioContext.close();
       this.audioContext = null;
     }
