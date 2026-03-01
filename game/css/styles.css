@@ -1,0 +1,73 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background-color: #000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  font-family: "Courier New", monospace;
+  color: #fff;
+}
+
+.game-container {
+  text-align: center;
+}
+
+h1 {
+  color: #0f0;
+  margin-bottom: 20px;
+  text-shadow: 0 0 10px #0f0;
+}
+
+.score-board {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 18px;
+}
+
+canvas {
+  border: 2px solid #0f0;
+  box-shadow: 0 0 20px rgba(0, 255, 0, 0.3);
+}
+
+.controls {
+  margin-top: 20px;
+  color: #888;
+  font-size: 14px;
+}
+
+.game-over {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 48px;
+  color: #f00;
+  text-shadow: 0 0 20px #f00;
+  display: none;
+}
+
+.game-over.visible {
+  display: block;
+}
+
+.restart-btn {
+  margin-top: 20px;
+  padding: 15px 30px;
+  font-size: 24px;
+  background-color: #0f0;
+  color: #000;
+  border: none;
+  cursor: pointer;
+  font-family: "Courier New", monospace;
+}
+
+.restart-btn:hover {
+  background-color: #0a0;
+}
