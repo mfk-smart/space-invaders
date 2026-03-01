@@ -1,4 +1,7 @@
 const canvas = document.getElementById("gameCanvas");
+
+// Initialize SoundEngine for audio effects
+const soundEngine = new SoundEngine();
 const ctx = canvas.getContext("2d");
 const scoreEl = document.getElementById("score");
 const livesEl = document.getElementById("lives");
@@ -204,6 +207,7 @@ function updateBullets() {
         bullet.y < enemy.y + enemy.height &&
         bullet.y + 10 > enemy.y
       ) {
+        soundEngine.playEnemyExplosion();
         enemy.alive = false;
         bullets.splice(index, 1);
 
@@ -243,6 +247,7 @@ function updateBullets() {
       bullet.y < player.y + player.height - 10 &&
       bullet.y + 10 > player.y - 10
     ) {
+      soundEngine.playPlayerExplosion();
       enemyBullets.splice(index, 1);
       lives--;
       livesEl.textContent = `Lives: ${lives}`;
@@ -300,6 +305,7 @@ function updateEnemies() {
 
     enemies.forEach((enemy) => {
       if (enemy.alive && Math.random() < 0.01) {
+        soundEngine.playEnemyShoot();
         enemyBullets.push({
           x: enemy.x + enemy.width / 2,
           y: enemy.y + enemy.height,
@@ -346,6 +352,7 @@ function resetGame() {
 
 function shoot() {
   if (gameRunning && bullets.length < 5) {
+    soundEngine.playPlayerShoot();
     bullets.push({
       x: player.x + player.width / 2 - 2,
       y: player.y,
@@ -392,6 +399,13 @@ document.addEventListener("keyup", (e) => {
 });
 
 restartBtn.addEventListener("click", resetGame);
+
+// Pause game on ESC key (optional sound toggle could be added)
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    soundEngine.toggle(!soundEngine.enabled);
+  }
+});
 
 // Initialize and start the game
 createEnemies();
