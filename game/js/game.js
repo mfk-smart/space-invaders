@@ -11,6 +11,7 @@ const restartBtn = document.getElementById("restartBtn");
 let score = 0;
 let lives = 3;
 let gameRunning = true;
+let paused = false;
 
 // Difficulty settings
 const DIFFICULTY_SETTINGS = {
@@ -19,18 +20,21 @@ const DIFFICULTY_SETTINGS = {
     enemyBulletChance: 0.005,
     lives: 5,
     particleMultiplier: 1,
+    enemyBulletSpeedVariation: 0.5,
   },
   medium: {
     enemySpeed: 1,
     enemyBulletChance: 0.01,
     lives: 3,
     particleMultiplier: 2,
+    enemyBulletSpeedVariation: 1.5,
   },
   hard: {
     enemySpeed: 1.5,
-    enemyBulletChance: 0.02,
+    enemyBulletChance: 0.1,
     lives: 3,
-    particleMultiplier: 4,
+    particleMultiplier: 1,
+    enemyBulletSpeedVariation: 2,
   },
 };
 
@@ -62,6 +66,11 @@ const enemyOffsetTop = 40;
 const enemyOffsetLeft = 35;
 
 let enemyDirection = 1;
+let enemyExplosion = false; // Track if current explosion is from an enemy (for sizing)
+
+// Screen shake variables
+let screenShakeTime = 0;
+const SCREEN_SHAKE_STRENGTH = 15; // Pixel intensity of shake
 
 function createEnemies() {
   enemies = [];
@@ -170,7 +179,6 @@ function createExplosion(x, y, color) {
   const particleCount = settings.particleMultiplier * 15; // Scale particles by difficulty
 
   for (let i = 0; i < particleCount; i++) {
-    // Much more powerful explosion effect for player
     const maxSpeed =
       settings.particleMultiplier === 4
         ? 10
@@ -187,26 +195,130 @@ function createExplosion(x, y, color) {
       color: color,
     });
   }
+
+  enemyExplosion = false; // Reset after enemy explosion (already set before call)
+}
+
+function createPlayerExplosion(x, y) {
+  // HUGE player explosion - always massive regardless of difficulty
+  const particleCount = 80; // Much more particles than enemies
+
+  for (let i = 0; i < particleCount; i++) {
+    particles.push({
+      x: x,
+      y: y,
+      vx: (Math.random() - 0.5) * 12, // Faster spread
+      vy: (Math.random() - 0.5) * 12, // Faster spread
+      life: Math.floor(90 + (i % 30)), // Longer lasting
+      color: "#f00", // Bright red
+    });
+
+    // Add some yellow/orange particles for variety
+    if (i % 3 === 0) {
+      particles.push({
+        x: x,
+        y: y,
+        vx: (Math.random() - 0.5) * 14,
+        vy: (Math.random() - 0.5) * 14,
+        life: Math.floor(70 + (i % 20)),
+        color: "#ff0", // Yellow inner core
+      });
+    }
+
+    // Add some white hot center particles
+    if (i % 5 === 0) {
+      particles.push({
+        x: x,
+        y: y,
+        vx: (Math.random() - 0.5) * 16, // Super fast!
+        vy: (Math.random() - 0.5) * 16, // Super fast!
+        life: Math.floor(40 + (i % 15)),
+        color: "#fff", // White hot center
+      });
+    }
+
+    // Add blue outer ring particles
+    if (i % 4 === 0) {
+      particles.push({
+        x: x,
+        y: y,
+        vx: (Math.random() - 0.5) * 10,
+        vy: (Math.random() - 0.5) * 10,
+        life: Math.floor(75 + (i % 25)),
+        color: "#0ff", // Blue outer ring
+      });
+    }
+
+    // Add some green trailing particles
+    if (i % 6 === 0) {
+      particles.push({
+        x: x,
+        y: y,
+        vx: (Math.random() - 0.5) * 8,
+        vy: (Math.random() - 0.5) * 8,
+        life: Math.floor(65 + (i % 20)),
+        color: "#0f0", // Green trails
+      });
+    }
+
+    // Add scattered orange particles for debris effect
+    if (i % 2 === 0) {
+      particles.push({
+        x: x,
+        y: y,
+        vx: (Math.random() - 0.5) * 7,
+        vy: (Math.random() - 0.5) * 7,
+        life: Math.floor(55 + (i % 15)),
+        color: "#fa0", // Orange debris
+      });
+    }
+
+    // Add a few very large, bright particles for the explosion center
+    if (i < 20) {
+      particles.push({
+        x: x,
+        y: y,
+        vx: (Math.random() - 0.5) * 20, // Massive speed
+        vy: (Math.random() - 0.5) * 20, // Massive speed
+        life: Math.floor(100 + i), // Very long lasting
+        color: "#f80", // Bright orange core
+      });
+    }
+  }
+
+  // Trigger screen shake when player explodes
+  screenShakeTime = 30; // Shake for 30 frames (~0.5 seconds)
 }
 
 function drawParticles() {
   particles.forEach((particle, index) => {
     ctx.fillStyle = particle.color;
-    ctx.globalAlpha = Math.min(
-      1,
-      particle.life /
-        (settings.particleMultiplier === 4
-          ? 80
-          : settings.particleMultiplier === 2
-          ? 70
-          : 30)
-    );
-    ctx.fillRect(
-      particle.x,
-      particle.y,
-      Math.max(2, settings.particleMultiplier * 4),
-      Math.max(2, settings.particleMultiplier * 4)
-    );
+
+    // Calculate life duration based on color type for varied fade effects
+    let lifeDuration = 30; // Default enemy explosion
+    if (particle.color === "#f80" || particle.color === "#fff") {
+      lifeDuration = 120; // Player explosion core particles last longer
+    } else if (particle.color === "#f00" || particle.color === "#ff0") {
+      lifeDuration = 100; // Player explosion standard particles
+    } else if (particle.color === "#0ff" || particle.color === "#0f0") {
+      lifeDuration = 95; // Player explosion ring/trail particles
+    } else {
+      lifeDuration = 30 + (settings.particleMultiplier - 1) * 20; // Enemy explosion based on difficulty
+    }
+
+    ctx.globalAlpha = Math.min(1, particle.life / lifeDuration);
+
+    // Player explosion particles are larger
+    let size = 4;
+    if (particle.color === "#f80" || particle.color === "#fff") {
+      size = 6; // Core particles bigger
+    } else if (particle.color === "#f00" || particle.color === "#ff0") {
+      size = 5; // Standard player particles
+    } else if (enemyExplosion) {
+      size = settings.particleMultiplier * 4; // Enemy size based on difficulty
+    }
+
+    ctx.fillRect(particle.x, particle.y, size, size);
     ctx.globalAlpha = 1;
 
     particle.x += particle.vx;
@@ -258,12 +370,15 @@ function updateBullets() {
         enemy.alive = false;
         bullets.splice(index, 1);
 
+        // Mark that this is an enemy explosion (normal sized)
+        enemyExplosion = true;
         const colors = { boss: "#f00", medium: "#ff0", small: "#0f0" };
         createExplosion(
           enemy.x + enemy.width / 2,
           enemy.y + enemy.height / 2,
           colors[enemy.type]
         );
+        enemyExplosion = false; // Reset for next explosion
 
         score += (5 - enemy.row) * 10;
         scoreEl.textContent = `Score: ${score}`;
@@ -276,7 +391,9 @@ function updateBullets() {
   });
 
   enemyBullets.forEach((bullet, index) => {
-    bullet.y += 4;
+    // Use variable speed if set, otherwise default to 4
+    const bulletSpeed = bullet.speed || 4;
+    bullet.y += bulletSpeed;
 
     if (bullet.y > canvas.height) {
       enemyBullets.splice(index, 1);
@@ -299,11 +416,10 @@ function updateBullets() {
       lives--;
       livesEl.textContent = `Lives: ${lives}`;
 
-      // HUGE player explosion - 2x size multiplier
-      createExplosion(
+      // HUGE player explosion with multi-colored effect
+      createPlayerExplosion(
         player.x + player.width / 2,
-        player.y - 10 + player.height / 2,
-        "#0f0"
+        player.y - 10 + player.height / 2
       );
 
       // Start invulnerability period (180 frames = 3 seconds at 60fps)
@@ -350,9 +466,17 @@ function updateEnemies() {
     enemies.forEach((enemy) => {
       if (enemy.alive && Math.random() < settings.enemyBulletChance) {
         soundEngine.playEnemyShoot();
+
+        // Calculate variable speed with random variation based on settings
+        const baseSpeed = 4;
+        const maxVariation = settings.enemyBulletSpeedVariation || 0;
+        const speedRandomness = (Math.random() - 0.5) * maxVariation;
+        const bulletSpeed = baseSpeed + speedRandomness;
+
         enemyBullets.push({
           x: enemy.x + enemy.width / 2,
           y: enemy.y + enemy.height,
+          speed: bulletSpeed,
         });
       }
     });
@@ -369,6 +493,14 @@ function endGame() {
   gameRunning = false;
   gameOverEl.classList.add("visible");
   restartBtn.style.display = "inline-block";
+
+  // Apply massive explosion to player when game ends
+  enemyExplosion = true; // Mark as not player explosion for sizing
+  createExplosion(
+    player.x + player.width / 2,
+    player.y - 10 + player.height / 2,
+    "#f80" // Orange for final explosion
+  );
 }
 
 function resetGame() {
@@ -393,7 +525,7 @@ function resetGame() {
 }
 
 function shoot() {
-  if (gameRunning && bullets.length < 5) {
+  if (gameRunning && !paused && bullets.length < 5) {
     soundEngine.playPlayerShoot();
     bullets.push({
       x: player.x + player.width / 2 - 2,
@@ -403,10 +535,23 @@ function shoot() {
 }
 
 function update() {
-  if (!gameRunning) return;
+  if (!gameRunning || paused) return;
 
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Apply screen shake if active
+  let offsetX = 0;
+  let offsetY = 0;
+
+  if (screenShakeTime > 0) {
+    offsetX = (Math.random() - 0.5) * SCREEN_SHAKE_STRENGTH;
+    offsetY = (Math.random() - 0.5) * SCREEN_SHAKE_STRENGTH;
+    screenShakeTime--;
+  }
+
+  ctx.save();
+  ctx.translate(offsetX, offsetY);
 
   updatePlayer();
   updateBullets();
@@ -416,6 +561,8 @@ function update() {
   drawEnemies();
   drawBullets();
   drawParticles();
+
+  ctx.restore();
 
   requestAnimationFrame(update);
 }
@@ -442,10 +589,34 @@ document.addEventListener("keyup", (e) => {
 
 restartBtn.addEventListener("click", resetGame);
 
-// Pause game on ESC key (optional sound toggle could be added)
+// Pause button
+const pauseBtn = document.getElementById("pauseBtn");
+pauseBtn.addEventListener("click", () => {
+  if (gameRunning && !paused) {
+    paused = true;
+    pauseBtn.textContent = "▶ Resume";
+    document.getElementById("pauseOverlay").classList.add("visible");
+  } else if (paused) {
+    paused = false;
+    pauseBtn.textContent = "⏸ Pause";
+    document.getElementById("pauseOverlay").classList.remove("visible");
+  }
+});
+
+// Pause game on ESC key
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
-    soundEngine.toggle(!soundEngine.enabled);
+    if (gameRunning && !paused) {
+      // Start pausing
+      paused = true;
+      document.getElementById("pauseOverlay").classList.add("visible");
+    } else if (paused) {
+      // Resume
+      paused = false;
+      gameRunning = true;
+      document.getElementById("pauseOverlay").classList.remove("visible");
+      update();
+    }
   }
 });
 

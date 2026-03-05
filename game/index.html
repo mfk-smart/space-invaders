@@ -14,9 +14,7 @@
       <div class="difficulty-selector">
         <h3>Select Difficulty:</h3>
         <button class="difficulty-btn" data-level="easy">Easy</button>
-        <button class="difficulty-btn active" data-level="medium">
-          Medium
-        </button>
+        <button class="difficulty-btn active" data-level="medium">Medium</button>
         <button class="difficulty-btn" data-level="hard">Hard</button>
       </div>
 
@@ -28,10 +26,25 @@
       </div>
 
       <canvas id="gameCanvas" width="600" height="500"></canvas>
+      <!-- High Score Display -->
+      <div class="high-score">
+        High Score: <span id="highScoreDisplay">0</span>
+      </div>
+      <!-- Pause Toggle Button -->
+      <button id="pauseBtn" class="pause-btn">⏸ Pause</button>
+
+      <!-- Game Over Display -->
       <div id="gameOver" class="game-over">GAME OVER</div>
-      <button id="restartBtn" class="restart-btn" style="display: none">
-        PLAY AGAIN
-      </button>
+
+      <!-- Restart Button -->
+      <button id="restartBtn" class="restart-btn">Restart Game</button>
+
+      <!-- Pause Overlay -->
+      <div id="pauseOverlay" class="pause-overlay">
+        <h2>PAUSED</h2>
+        <p>Press ESC or click button to resume</p>
+      </div>
+
       <div class="controls">Arrow Keys to Move | Space to Shoot</div>
     </div>
 
