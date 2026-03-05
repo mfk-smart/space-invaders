@@ -85,7 +85,8 @@ function createStars() {
       y: Math.random() * canvas.height,
       size: Math.random() * 3 + 1, // Random sizes between 0.5 and 2.5
       speed: Math.random() * 3 + 1, // Different speeds for parallax effect
-      blinkPhase: Math.random() * Math.PI * 8, // Random blink phase for variety
+      isStatic: Math.random() > 0.7, // ~30% blink, ~70% constant
+      blinkPhase: Math.random() * Math.PI * 3, // Random blink phase for variety
       blinkSpeed: Math.random() * 0.1 + 0.05, // Random blink speed
       maxAlpha: Math.random() * 0.5 + 0.3, // Random maximum brightness
     });
@@ -199,11 +200,15 @@ function drawStars() {
   ctx.fillStyle = "#fff";
 
   stars.forEach((star) => {
-    // Calculate blinking effect using sine wave
-    star.blinkPhase += star.blinkSpeed;
-    const blinkAlpha = ((Math.sin(star.blinkPhase) + 1) / 2) * star.maxAlpha;
+    let alpha = star.maxAlpha;
 
-    ctx.globalAlpha = blinkAlpha;
+    // Apply blinking effect only to non-static stars
+    if (!star.isStatic) {
+      star.blinkPhase += star.blinkSpeed;
+      alpha = ((Math.sin(star.blinkPhase) + 1) / 2) * star.maxAlpha;
+    }
+
+    ctx.globalAlpha = alpha;
     ctx.fillRect(star.x, star.y, star.size, star.size);
 
     // Move stars for parallax effect
