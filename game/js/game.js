@@ -34,7 +34,7 @@ const DIFFICULTY_SETTINGS = {
     enemyBulletChance: 0.1,
     lives: 3,
     particleMultiplier: 1,
-    enemyBulletSpeedVariation: 2,
+    enemyBulletSpeedVariation: 5,
   },
 };
 
@@ -71,6 +71,26 @@ let enemyExplosion = false; // Track if current explosion is from an enemy (for 
 // Screen shake variables
 let screenShakeTime = 0;
 const SCREEN_SHAKE_STRENGTH = 15; // Pixel intensity of shake
+
+// Parallax stars for background effect
+let stars = [];
+
+function createStars() {
+  stars = [];
+  const starCount = 100;
+
+  for (let i = 0; i < starCount; i++) {
+    stars.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      size: Math.random() * 3 + 1, // Random sizes between 0.5 and 2.5
+      speed: Math.random() * 3 + 1, // Different speeds for parallax effect
+      blinkPhase: Math.random() * Math.PI * 8, // Random blink phase for variety
+      blinkSpeed: Math.random() * 0.1 + 0.05, // Random blink speed
+      maxAlpha: Math.random() * 0.5 + 0.3, // Random maximum brightness
+    });
+  }
+}
 
 function createEnemies() {
   enemies = [];
@@ -173,6 +193,30 @@ function drawBullets() {
   enemyBullets.forEach((bullet) => {
     ctx.fillRect(bullet.x, bullet.y, 4, 10);
   });
+}
+
+function drawStars() {
+  ctx.fillStyle = "#fff";
+
+  stars.forEach((star) => {
+    // Calculate blinking effect using sine wave
+    star.blinkPhase += star.blinkSpeed;
+    const blinkAlpha = ((Math.sin(star.blinkPhase) + 1) / 2) * star.maxAlpha;
+
+    ctx.globalAlpha = blinkAlpha;
+    ctx.fillRect(star.x, star.y, star.size, star.size);
+
+    // Move stars for parallax effect
+    star.y += star.speed;
+
+    // Reset star position when it goes off screen
+    if (star.y > canvas.height) {
+      star.y = -star.size;
+      star.x = Math.random() * canvas.width;
+    }
+  });
+
+  ctx.globalAlpha = 1;
 }
 
 function createExplosion(x, y, color) {
@@ -518,6 +562,7 @@ function resetGame() {
   enemyBullets = [];
   particles = [];
 
+  createStars(); // Reset starfield on restart
   createEnemies();
 
   gameOverEl.classList.remove("visible");
@@ -539,6 +584,9 @@ function update() {
 
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Draw parallax stars background
+  drawStars();
 
   // Apply screen shake if active
   let offsetX = 0;
@@ -621,6 +669,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 // Initialize and start the game
+createStars(); // Create starfield background
 createEnemies();
 update();
 
